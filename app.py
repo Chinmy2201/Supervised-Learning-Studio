@@ -6,6 +6,7 @@ Port: 8170
 """
 
 import os
+import asyncio
 from typing import Literal
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse, FileResponse
@@ -39,9 +40,15 @@ classification_engine = ClassificationEngine()
 split_engine = SplitValidationEngine()
 interpretation_engine = InterpretationEngine()
 
-# Pre-train baseline models at startup
-regression_engine.train_model(algorithm="linear")
-classification_engine.train_model(threshold=0.5)
+# Pre-train baseline models in the background
+def pretrain_baseline_models():
+    regression_engine.train_model(algorithm="linear")
+    classification_engine.train_model(threshold=0.5)
+
+
+@app.on_event("startup")
+async def start_baseline_training():
+    asyncio.create_task(asyncio.to_thread(pretrain_baseline_models))
 
 
 # -----------------------------------------------------------------------------

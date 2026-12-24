@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SUPERVISED LEARNING STUDIO: Regression, Classification, Split Validation &amp; Interpretation</title>
+    <!-- Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <!-- Top Navigation -->
+    <header class="app-header">
+        <div class="header-left">
+            <div class="logo-icon"><i class="fa-solid fa-chart-line"></i></div>
+            <div>
+                <h1 class="logo-title">SUPERVISED LEARNING STUDIO: Regression, Classification, Split Validation &amp; Interpretation</h1>
+            </div>
+        </div>
+        <div class="header-right">
+            <span class="badge badge-port"><i class="fa-solid fa-network-wired"></i> Port 8170</span>
+            <span class="badge badge-live" id="server-status"><i class="fa-solid fa-circle-dot"></i> Live Engine</span>
+            <a href="http://localhost:8050" class="btn btn-outline" target="_blank"><i class="fa-solid fa-house"></i> Home Portal</a>
+        </div>
+    </header>
+
+    <!-- Sub-Navbar / Tabs -->
+    <nav class="tabs-nav">
+        <button class="tab-btn active" data-tab="tab-regression"><i class="fa-solid fa-chart-area"></i> Regression Lab</button>
+        <button class="tab-btn" data-tab="tab-classification"><i class="fa-solid fa-diagram-project"></i> Classification Lab</button>
+        <button class="tab-btn" data-tab="tab-split"><i class="fa-solid fa-shuffle"></i> Split & Leakage</button>
+        <button class="tab-btn" data-tab="tab-sandbox"><i class="fa-solid fa-sliders"></i> What-If Sandbox</button>
+        <button class="tab-btn" data-tab="tab-interpret"><i class="fa-solid fa-magnifying-glass-chart"></i> Interpretation & VIF</button>
+    </nav>
+
+    <!-- Main Container -->
+    <main class="main-container">
+
+        <!-- ============================================================= -->
+        <!-- TAB 1: REGRESSION LAB                                          -->
+        <!-- ============================================================= -->
+        <section id="tab-regression" class="tab-pane active">
+            <div class="grid-2-1">
+                <!-- Left: Controls & Metrics -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2><i class="fa-solid fa-gear"></i> Regression Config & Scikit-Learn Training</h2>
+                        <span class="tag">Housing Price ($k)</span>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="reg-algo">Algorithm</label>
+                            <select id="reg-algo" class="form-control">
+                                <option value="linear" selected>Ordinary Least Squares (LinearRegression)</option>
+                                <option value="ridge">L2 Regularized (Ridge Regression)</option>
+                                <option value="lasso">L1 Regularized (Lasso Regression)</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="reg-alpha-group" style="display:none;">
+                            <label for="reg-alpha">Alpha (λ Regularization)</label>
+                            <input type="number" id="reg-alpha" class="form-control" value="1.0" min="0.01" max="100.0" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label for="reg-test-size">Test Split Ratio</label>
+                            <select id="reg-test-size" class="form-control">
+                                <option value="0.2" selected>20% Test (80% Train)</option>
+                                <option value="0.25">25% Test (75% Train)</option>
+                                <option value="0.3">30% Test (70% Train)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="margin-top: 15px;">
+                        <button id="btn-train-regression" class="btn btn-primary"><i class="fa-solid fa-bolt"></i> Train Regression Model</button>
+                    </div>
+
+                    <!-- Metrics Cards -->
+                    <div class="metrics-grid" style="margin-top: 25px;">
+                        <div class="metric-card">
+                            <div class="metric-label">R-Squared (R²)</div>
+                            <div class="metric-value" id="reg-r2">--</div>
+                            <div class="metric-sub" id="reg-r2-sub">Variance Explained</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Adjusted R²</div>
+                            <div class="metric-value" id="reg-adj-r2">--</div>
+                            <div class="metric-sub">Degrees of Freedom Penalized</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">RMSE (Test)</div>
+                            <div class="metric-value" id="reg-rmse">--</div>
+                            <div class="metric-sub">Root Mean Squared Error</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">MAE (Test)</div>
+                            <div class="metric-value" id="reg-mae">--</div>
+                            <div class="metric-sub">Mean Absolute Error</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">5-Fold CV R²</div>
+                            <div class="metric-value" id="reg-cv">--</div>
+                            <div class="metric-sub">Cross-Validation Stability</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Durbin-Watson</div>
+                            <div class="metric-value" id="reg-dw">--</div>
+                            <div class="metric-sub">Residual Autocorrelation (~2.0)</div>
+                        </div>
+                    </div>
+
+                    <!-- Coefficients Table -->
+                    <div style="margin-top: 25px;">
+                        <h3><i class="fa-solid fa-list-ol"></i> Feature Coefficients & Impact</h3>
+                        <div class="table-responsive">
+                            <table class="data-table" id="reg-coef-table">
+                                <thead>
+                                    <tr>
+                                        <th>Feature</th>
+                                        <th>Raw β (Unscaled)</th>
+                                        <th>Std β* (Ranked)</th>
+                                        <th>Direction</th>
+                                        <th>Verbal Interpretation</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td colspan="5" class="text-center">Train model to view coefficients...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Residual Diagnostics Chart -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2><i class="fa-solid fa-chart-simple"></i> Residual Diagnostics (Actual vs Predicted)</h2>
+                    </div>
+                    <div class="chart-container" style="height: 340px;">
+                        <canvas id="chart-residuals"></canvas>
+                    </div>
+                    <div class="info-box" style="margin-top: 15px;">
+                        <h4><i class="fa-solid fa-graduation-cap"></i> OLS Regression Assumptions</h4>
+                        <ul class="clean-list">
+                            <li><strong>Linearity:</strong> $Y = \beta_0 + \sum \beta_j X_j + \epsilon$.</li>
+                            <li><strong>Zero Mean:</strong> Expected error $E[\epsilon] = 0$.</li>
+                            <li><strong>Homoscedasticity:</strong> Variance $\text{Var}(\epsilon|X) = \sigma^2$ is constant.</li>
+                            <li><strong>No Multicollinearity:</strong> $X^T X$ must be invertible.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================= -->
+        <!-- TAB 2: CLASSIFICATION LAB                                     -->
+        <!-- ============================================================= -->
+        <section id="tab-classification" class="tab-pane">
+            <div class="grid-2-1">
+                <!-- Left: Controls, Metrics, Confusion Matrix -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2><i class="fa-solid fa-shield-halved"></i> Logistic Regression & Threshold Dynamics</h2>
+                        <span class="tag">Loan Default (Binary)</span>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="clf-penalty">Regularization Penalty</label>
+                            <select id="clf-penalty" class="form-control">
+                                <option value="l2" selected>L2 Ridge Penalty</option>
+                                <option value="l1">L1 Lasso Penalty (Sparse)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="clf-c">Inverse Strength C</label>
+                            <input type="number" id="clf-c" class="form-control" value="1.0" min="0.01" max="100.0" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label for="clf-stratify">Stratified Split</label>
+                            <select id="clf-stratify" class="form-control">
+                                <option value="true" selected>Stratified (Preserve 58% Target)</option>
+                                <option value="false">Random (Unstratified)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 15px;">
+                        <button id="btn-train-clf" class="btn btn-primary"><i class="fa-solid fa-play"></i> Train Logistic Regression</button>
+                    </div>
+
+                    <!-- Interactive Decision Threshold Slider -->
+                    <div class="threshold-slider-box" style="margin-top: 25px;">
+                        <div class="slider-header">
+                            <label for="clf-threshold-slider"><strong>Decision Threshold (τ):</strong> <span id="threshold-val-badge">0.50</span></label>
+                            <span class="sub-label">Class 1 if $P(Y=1) \ge \tau$</span>
+                        </div>
+                        <input type="range" id="clf-threshold-slider" min="0.05" max="0.95" step="0.05" value="0.5" class="slider">
+                        <div class="slider-ticks">
+                            <span>0.05 (High Recall)</span>
+                            <span>0.50 (Standard)</span>
+                            <span>0.95 (High Precision)</span>
+                        </div>
+                    </div>
+
+                    <!-- Metrics Grid -->
+                    <div class="metrics-grid" style="margin-top: 20px;">
+                        <div class="metric-card">
+                            <div class="metric-label">Accuracy</div>
+                            <div class="metric-value" id="clf-acc">--</div>
+                            <div class="metric-sub">(TP + TN) / Total</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Precision</div>
+                            <div class="metric-value" id="clf-prec">--</div>
+                            <div class="metric-sub">TP / (TP + FP)</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Recall (Sensitivity)</div>
+                            <div class="metric-value" id="clf-rec">--</div>
+                            <div class="metric-sub">TP / (TP + FN)</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Specificity</div>
+                            <div class="metric-value" id="clf-spec">--</div>
+                            <div class="metric-sub">TN / (TN + FP)</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">F1-Score</div>
+                            <div class="metric-value" id="clf-f1">--</div>
+                            <div class="metric-sub">Harmonic Mean</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">ROC-AUC</div>
+                            <div class="metric-value" id="clf-roc-auc">--</div>
+                            <div class="metric-sub">Area Under Curve</div>
+                        </div>
+                    </div>
+
+                    <!-- Confusion Matrix Display -->
+                    <div style="margin-top: 25px;">
+                        <h3><i class="fa-solid fa-table-cells-large"></i> Live Confusion Matrix</h3>
+                        <div class="cm-grid">
+                            <div class="cm-cell cm-header">Actual \ Pred</div>
+                            <div class="cm-cell cm-header">Predicted Solvent (0)</div>
+                            <div class="cm-cell cm-header">Predicted Default (1)</div>
+
+                            <div class="cm-cell cm-row-header">Actual Solvent (0)</div>
+                            <div class="cm-cell cm-tn">
+                                <div class="cm-val" id="cm-tn">--</div>
+                                <div class="cm-lbl">True Negative (TN)</div>
+                            </div>
+                            <div class="cm-cell cm-fp">
+                                <div class="cm-val" id="cm-fp">--</div>
+                                <div class="cm-lbl">False Positive (FP - Type I Error)</div>
+                            </div>
+
+                            <div class="cm-cell cm-row-header">Actual Default (1)</div>
+                            <div class="cm-cell cm-fn">
+                                <div class="cm-val" id="cm-fn">--</div>
+                                <div class="cm-lbl">False Negative (FN - Type II Error)</div>
+                            </div>
+                            <div class="cm-cell cm-tp">
+                                <div class="cm-val" id="cm-tp">--</div>
+                                <div class="cm-lbl">True Positive (TP)</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Odds Ratios Table -->
+                    <div style="margin-top: 25px;">
+                        <h3><i class="fa-solid fa-scale-balanced"></i> Odds Ratios Interpretation (OR = exp(β))</h3>
+                        <div class="table-responsive">
+                            <table class="data-table" id="clf-or-table">
+                                <thead>
+                                    <tr>
+                                        <th>Predictor</th>
+                                        <th>Log-Odds (β)</th>
+                                        <th>Odds Ratio (OR)</th>
+                                        <th>Odds Delta (%)</th>
+                                        <th>Clinical / Financial Meaning</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td colspan="5" class="text-center">Train classifier to inspect odds ratios...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: ROC & PR Curves -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2><i class="fa-solid fa-bezier-curve"></i> ROC & PR Curves</h2>
+                    </div>
+                    <div class="chart-container" style="height: 280px;">
+                        <canvas id="chart-roc"></canvas>
+                    </div>
+                    <div class="chart-container" style="height: 280px; margin-top: 20px;">
+                        <canvas id="chart-pr"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================= -->
+        <!-- TAB 3: SPLIT & LEAKAGE LAB                                    -->
+        <!-- ============================================================= -->
+        <section id="tab-split" class="tab-pane">
+            <div class="grid-2">
+                <!-- Left: Split Strategies & Data Leakage -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2><i class="fa-solid fa-code-compare"></i> Random vs Stratified Train/Test Split</h2>
+                    </div>
+                    <p class="panel-desc">Evaluate class prevalence shift between train and test splits on imbalanced targets.</p>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="split-test-ratio">Test Size Ratio</label>
+                            <select id="split-test-ratio" class="form-control">
+                                <option value="0.2">20% Test Split</option>
+                                <option value="0.25" selected>25% Test Split</option>
+                                <option value="0.3">30% Test Split</option>
+                                <option value="0.4">40% Test Split</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="align-self: flex-end;">
+                            <button id="btn-run-split" class="btn btn-secondary"><i class="fa-solid fa-arrows-split-up-and-left"></i> Compare Splits</button>
+                        </div>
+                    </div>
+
+                    <div id="split-comparison-results" style="margin-top: 20px;">
+                        <!-- Injected via JS -->
+                    </div>
+
+                    <hr class="divider">
+
+                    <div class="panel-header">
+                        <h2><i class="fa-solid fa-triangle-exclamation" style="color: #ef4444;"></i> Data Leakage Simulation</h2>
+                    </div>
+                    <p class="panel-desc">Compare scaler statistics learned from all observations against a train-only preprocessing workflow.</p>
+                    <button id="btn-run-leakage" class="btn btn-danger"><i class="fa-solid fa-bug"></i> Run Leakage Benchmark</button>
+
+                    <div id="leakage-results" style="margin-top: 20px;">
+                        <!-- Injected via JS -->
+                    </div>
+                </div>
+
+                <!-- Right: Bias-Variance Polynomial Complexity Sweep -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2><i class="fa-solid fa-wave-square"></i> Bias-Variance Tradeoff Curve</h2>
+                    </div>
+                    <p class="panel-desc">Sweep polynomial degree $d \in [1, 8]$ to visualize Underfitting vs Overfitting.</p>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="bv-max-degree">Max Degree</label>
+                            <input type="number" id="bv-max-degree" class="form-control" value="8" min="2" max="10">
+                        </div>
+                        <div class="form-group">
+                            <label for="bv-noise">Noise Level (σ)</label>
+                            <input type="number" id="bv-noise" class="form-control" value="0.8" min="0.1" max="2.0" step="0.1">
+                        </div>
+                        <div class="form-group" style="align-self: flex-end;">
+                            <button id="btn-run-bv" class="btn btn-primary"><i class="fa-solid fa-calculator"></i> Run Sweep</button>
+                        </div>
+                    </div>
+
+                    <div class="chart-container" style="height: 300px; margin-top: 15px;">
+                        <canvas id="chart-bias-variance"></canvas>
+                    </div>
+                    <p id="bv-summary" class="panel-desc" style="margin-top: 12px;">Run the sweep to see the validation-selected degree and its final holdout result.</p>
+
+                    <div class="table-responsive" style="margin-top: 20px;">
+                        <table class="data-table" id="table-bv">
+                            <thead>
+                                <tr>
+                                    <th>Degree</th>
+                                    <th>Train RMSE</th>
+                                    <th>Validation RMSE</th>
+                                    <th>Final Test RMSE</th>
+                                    <th>Gap (Val - Train)</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td colspan="6" class="text-center">Run sweep to view metrics...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================= -->
+        <!-- TAB 4: WHAT-IF SANDBOX                                        -->
+        <!-- ============================================================= -->
+        <section id="tab-sandbox" class="tab-pane">
+            <div class="grid-2">
+                <!-- Left: House Price Predictor -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2><i class="fa-solid fa-house-chimney"></i> Real-Time House Price Inference</h2>
+                        <span class="tag">Linear / Ridge / Lasso</span>
+                    </div>
+
+                    <div class="sandbox-controls">
+                        <div class="slider-field">
+                            <label>Square Feet: <span id="val-sqft">2200</span> sqft</label>
+                            <input type="range" id="input-sqft" min="800" max="4500" step="50" value="2200" class="slider">
+                        </div>
+                        <div class="slider-field">
+                            <label>Bedrooms: <span id="val-bed">3</span></label>
+                            <input type="range" id="input-bed" min="1" max="6" step="1" value="3" class="slider">
+                        </div>
+                        <div class="slider-field">
+                            <label>Bathrooms: <span id="val-bath">2.5</span></label>
+                            <input type="range" id="input-bath" min="1.0" max="5.0" step="0.5" value="2.5" class="slider">
+                        </div>
+                        <div class="slider-field">
+                            <label>Distance to Metro: <span id="val-dist">5.0</span> miles</label>
+                            <input type="range" id="input-dist" min="0.5" max="25.0" step="0.5" value="5.0" class="slider">
+                        </div>
+                        <div class="slider-field">
+                            <label>School Rating: <span id="val-school">8.0</span> / 10</label>
+                            <input type="range" id="input-school" min="1.0" max="10.0" step="0.5" value="8.0" class="slider">
+                        </div>
+                        <div class="slider-field">
+                            <label>Property Age: <span id="val-age">10</span> years</label>
+                            <input type="range" id="input-age" min="0" max="50" step="1" value="10" class="slider">
+                        </div>
+                    </div>
+
+                    <div class="prediction-box" style="margin-top: 25px;">
+                        <div class="pred-label">Model Predicted Market Price</div>
+                        <div class="pred-highlight" id="pred-house-price">$512,450</div>
+                        <div class="pred-sub" id="pred-house-range">Approx. 95% Prediction Interval: waiting for model...</div>
+                    </div>
+                </div>
+
+                <!-- Right: Loan Default Risk Scorer -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2><i class="fa-solid fa-credit-card"></i> Loan Default Risk & Probability Scorer</h2>
+                        <span class="tag">Logistic Regression</span>
+                    </div>
+
+                    <div class="sandbox-controls">
+                        <div class="slider-field">
+                            <label>Applicant Age: <span id="val-loan-age">35</span> years</label>
+                            <input type="range" id="input-loan-age" min="18" max="75" step="1" value="35" class="slider">
+                        </div>
+                        <div class="slider-field">
+                            <label>Annual Income: $<span id="val-income">75</span>k</label>
+                            <input type="range" id="input-income" min="20" max="250" step="5" value="75" class="slider">
+                        </div>
+                        <div class="slider-field">
+                            <label>Credit Score (FICO): <span id="val-credit">680</span></label>
+                            <input type="range" id="input-credit" min="350" max="850" step="5" value="680" class="slider">
+                        </div>
+                        <div class="slider-field">
+                            <label>Debt-to-Income (DTI): <span id="val-dti">0.35</span></label>
+                            <input type="range" id="input-dti" min="0.05" max="0.90" step="0.01" value="0.35" class="slider">
+                        </div>
+                        <div class="slider-field">
+                            <label>Employment Experience: <span id="val-emp">6</span> years</label>
+                            <input type="range" id="input-emp" min="0" max="30" step="1" value="6" class="slider">
+                        </div>
+                        <div class="slider-field">
+                            <label>Requested Loan: $<span id="val-loan-amt">25</span>k</label>
+                            <input type="range" id="input-loan-amt" min="2" max="100" step="1" value="25" class="slider">
+                        </div>
+                        <div class="slider-field">
+                            <label>Prior Defaults Count: <span id="val-defaults">0</span></label>
+                            <input type="range" id="input-defaults" min="0" max="3" step="1" value="0" class="slider">
+                        </div>
+                    </div>
+
+                    <div class="prediction-box" style="margin-top: 25px;">
+                        <div class="pred-label">Default Risk Probability P(Y=1)</div>
+                        <div class="pred-highlight" id="pred-risk-prob">12.4%</div>
+                        <div class="risk-badge" id="pred-risk-tier">LOW RISK</div>
+                    </div>
+
+                    <div style="margin-top: 20px;">
+                        <h4><i class="fa-solid fa-water-ladder"></i> Feature Log-Odds Contribution (Waterfall)</h4>
+                        <div id="risk-waterfall-list" class="waterfall-list">
+                            <!-- Populated via JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================= -->
+        <!-- TAB 5: INTERPRETATION & VIF LAB                              -->
+        <!-- ============================================================= -->
+        <section id="tab-interpret" class="tab-pane">
+            <div class="grid-2">
+                <!-- Left: Multicollinearity & VIF Table -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2><i class="fa-solid fa-magnifying-glass-chart"></i> Variance Inflation Factor (VIF) Auditor</h2>
+                    </div>
+                    <p class="panel-desc">Detect severe covariance among predictors where standard errors inflate: $\text{VIF}_j = \frac{1}{1 - R_j^2}$.</p>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="vif-domain">Domain Dataset</label>
+                            <select id="vif-domain" class="form-control">
+                                <option value="housing" selected>Housing Dataset (Regression)</option>
+                                <option value="loan">Loan Dataset (Classification)</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="align-self: flex-end;">
+                            <button id="btn-run-vif" class="btn btn-secondary"><i class="fa-solid fa-calculator"></i> Compute VIFs</button>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive" style="margin-top: 20px;">
+                        <table class="data-table" id="table-vif">
+                            <thead>
+                                <tr>
+                                    <th>Feature</th>
+                                    <th>Auxiliary R²</th>
+                                    <th>VIF Value</th>
+                                    <th>Severity</th>
+                                    <th>Actionable Recommendation</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td colspan="5" class="text-center">Compute VIF to inspect multicollinearity...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="info-box" style="margin-top: 20px;">
+                        <h4><i class="fa-solid fa-book"></i> VIF Rules of Thumb</h4>
+                        <ul class="clean-list">
+                            <li><span class="status-low">VIF &lt; 5.0</span>: Low collinearity. Estimates are statistically stable.</li>
+                            <li><span class="status-mod">5.0 &le; VIF &lt; 10.0</span>: Moderate collinearity. Requires caution.</li>
+                            <li><span class="status-high">VIF &ge; 10.0</span>: Severe collinearity. Standard error blows up. Apply Ridge regularization or drop redundant feature.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Right: Partial Dependence Function 1D Curve -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2><i class="fa-solid fa-chart-line"></i> Partial Dependence (Marginal Effect)</h2>
+                    </div>
+                    <p class="panel-desc">Isolate the true marginal effect of a chosen feature while freezing all other predictors at their medians.</p>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="pdp-domain">Domain</label>
+                            <select id="pdp-domain" class="form-control">
+                                <option value="housing" selected>Housing (Price)</option>
+                                <option value="loan">Loan (Default Probability)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="pdp-feature">Feature</label>
+                            <select id="pdp-feature" class="form-control">
+                                <option value="square_feet" selected>square_feet</option>
+                                <option value="distance_miles">distance_miles</option>
+                                <option value="school_rating">school_rating</option>
+                                <option value="bedrooms">bedrooms</option>
+                                <option value="bathrooms">bathrooms</option>
+                                <option value="age_years">age_years</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="align-self: flex-end;">
+                            <button id="btn-run-pdp" class="btn btn-primary"><i class="fa-solid fa-chart-area"></i> Plot Marginal Effect</button>
+                        </div>
+                    </div>
+
+                    <div class="chart-container" style="height: 340px; margin-top: 15px;">
+                        <canvas id="chart-pdp"></canvas>
+                    </div>
+                    <div class="info-box" id="pdp-insight-box" style="margin-top: 15px;">
+                        <!-- Injected via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="app-footer">
+        <div><strong>Supervised Learning Studio</strong> | Module 05 Production Master Series | Port 8170</div>
+        <div>Built with FastAPI, Scikit-Learn, NumPy, Pandas, Chart.js & Glassmorphic CSS</div>
+    </footer>
+
+    <script src="/static/js/main.js"></script>
+</body>
+</html>

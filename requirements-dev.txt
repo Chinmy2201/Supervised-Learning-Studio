@@ -1,0 +1,3 @@
+# Install runtime dependencies plus the API-test client for local development.
+-r requirements.txt
+httpx==0.28.1

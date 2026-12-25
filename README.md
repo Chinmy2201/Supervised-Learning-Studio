@@ -1,7 +1,7 @@
 
 # Supervised Learning Studio: Regression & Classification
 
-**Module 05: Machine Learning — Supervised Learning**
+**Machine Learning — Supervised Learning**
 
 *Machine Learning Production Master Series*
 
